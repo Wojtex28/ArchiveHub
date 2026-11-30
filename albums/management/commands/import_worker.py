@@ -5,6 +5,7 @@ import time
 from django.conf import settings
 from django.core.management.base import BaseCommand
 
+from albums import worker_guard
 from albums.importer import (
     import_dir,
     queue_legacy_albums,
@@ -33,6 +34,7 @@ class Command(BaseCommand):
         signal.signal(signal.SIGTERM, self._request_stop)
         signal.signal(signal.SIGINT, self._request_stop)
 
+        worker_guard.recover()
         if reset_interrupted():
             logger.info("Import: wznawiam przerwane importy")
         if queued := queue_legacy_albums():

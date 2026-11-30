@@ -59,6 +59,9 @@ ARCHIVEHUB_MAX_ZIP_DOWNLOADS = int(env("ARCHIVEHUB_MAX_ZIP_DOWNLOADS", "3"))
 # Dłuższy bok wersji do oglądania i miniatury (px).
 # Oryginał do pobrania: 0 = pełna rozdzielczość skanu.
 ARCHIVEHUB_ORIGINAL_MAX_SIDE = int(env("ARCHIVEHUB_ORIGINAL_MAX_SIDE", "0"))
+# 0.63.2: większe skany są zmniejszane do tylu pikseli (150 Mpx to np. 14 000 × 10 700 px).
+# Skan 440 Mpx potrzebował przy obrocie ponad 3 GB pamięci i worker restartował się bez końca.
+ARCHIVEHUB_ORIGINAL_MAX_PIXELS = int(env("ARCHIVEHUB_ORIGINAL_MAX_PIXELS", "150000000"))
 ARCHIVEHUB_ORIGINAL_QUALITY = int(env("ARCHIVEHUB_ORIGINAL_QUALITY", "92"))
 ARCHIVEHUB_PREVIEW_MAX_SIDE = int(env("ARCHIVEHUB_PREVIEW_MAX_SIDE", "2560"))
 ARCHIVEHUB_THUMB_MAX_SIDE = 640
