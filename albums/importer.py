@@ -14,6 +14,7 @@ zdjęcia już obecne w albumie (ta sama nazwa albo ta sama suma kontrolna) są p
 
 import hashlib
 import logging
+import math
 import os
 import re
 import shutil
@@ -28,6 +29,7 @@ from django.template.defaultfilters import filesizeformat
 from django.utils import timezone
 from PIL import Image, ImageOps
 
+from . import worker_guard
 from .models import LEGACY_WEB_DIR, ORIGINAL_DIR, PREVIEW_DIR, THUMB_DIR, Album, ImportJob, Photo
 from .sync import title_from_folder
 
@@ -92,6 +94,42 @@ def _to_displayable(image):
     return image.convert("RGB")
 
 
+def limited_size(size, side=0, pixels=None):
+    """Rozmiar po zmniejszeniu do dłuższego boku ``side`` (0 = bez limitu) i do ``pixels`` pikseli."""
+    pixels = settings.ARCHIVEHUB_ORIGINAL_MAX_PIXELS if pixels is None else pixels
+    width, height = size
+    scale = 1.0
+    if side and max(width, height) > side:
+        scale = side / max(width, height)
+    if pixels and width * height * scale * scale > pixels:
+        scale = (pixels / (width * height)) ** 0.5
+    return max(1, int(width * scale)), max(1, int(height * scale))
+
+
+def open_limited(path, side=0):
+    """Otwiera skan zmniejszony do limitu pikseli, oszczędnie dla pamięci (0.63.2).
+
+    JPEG dekoduje się od razu w mniejszej skali (``draft``), więc pełny obraz nie trafia do pamięci.
+    Inne formaty (PNG, TIFF) trzeba odczytać w całości, ale zmniejszenie ``reduce`` robi małą kopię,
+    a pełna zaraz znika, zanim powstaną kolejne (obrót, zmiana trybu kolorów).
+    """
+    image = Image.open(path)
+    target = limited_size(image.size, side)
+    # Całkowita krotność zmniejszenia (w górę), żeby wynik zmieścił się w limicie.
+    factor = math.ceil(max(image.size[0] / target[0], image.size[1] / target[1]) - 1e-9)
+    if factor >= 2:
+        image.draft(image.mode, (image.size[0] // factor, image.size[1] // factor))
+    image.load()
+    factor = math.ceil(max(image.size[0] / target[0], image.size[1] / target[1]) - 1e-9)
+    if factor >= 2:
+        info = image.info
+        reduced = image.reduce(factor)
+        image.close()
+        reduced.info = info
+        image = reduced
+    return image, target
+
+
 def _save_atomic(image, target, fmt, **options):
     """Zapis do pliku tymczasowego i podmiana: przerwany import nie zostawia uszkodzonego pliku."""
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -107,16 +145,16 @@ def convert_scan(source, photo, reverse=False):
     działają na miejscu, a oryginał jest zapisywany bez optymalizacji wymagającej drugiej kopii.
     """
     original_side = settings.ARCHIVEHUB_ORIGINAL_MAX_SIDE
-    with Image.open(source) as scan:
-        if original_side:
-            # Przy bardzo dużych JPEG-ach dekoder od razu czyta zmniejszony obraz: mniej pamięci.
-            scan.draft(scan.mode, (original_side, original_side))
+    scan, _ = open_limited(source, original_side)
+    with scan:
         icc = scan.info.get("icc_profile")
-        scan.load()
         ImageOps.exif_transpose(scan, in_place=True)
         image = _to_displayable(scan)
-        if original_side:
-            image.thumbnail((original_side, original_side), Image.Resampling.LANCZOS)
+        if image is not scan:
+            scan.close()
+        final = limited_size(image.size, original_side)
+        if final != image.size:
+            image.thumbnail(final, Image.Resampling.LANCZOS)
         # Obrót ustawiony przez rodzinę w galerii przeżywa ponowne przetworzenie albumu.
         rotation = photo.target_rotation(reverse)
         if rotation:
@@ -379,6 +417,8 @@ def _import_folder(job, folder, regenerate=False):
                 job.reverses_added += int(existing.has_reverse)
                 job.save(update_fields=["reverses_added", "skipped"])
             continue
+        if _blocked(job, source):
+            continue
         try:
             checksum = file_checksum(source)
             if checksum in taken_checksums:
@@ -387,7 +427,8 @@ def _import_folder(job, folder, regenerate=False):
             photo = Photo(
                 album=album, name=source.stem, source_name=source.name, position=position, checksum=checksum
             )
-            photo.width, photo.height = convert_scan(source, photo)
+            with worker_guard.working_on(_guard_key(source)):
+                photo.width, photo.height = convert_scan(source, photo)
         except Exception as exc:
             logger.warning("Import: nie udało się przetworzyć %s/%s: %s", folder.name, source.name, exc)
             job.skipped.append(f"{source.name}: nie udało się odczytać pliku ({exc.__class__.__name__})")
@@ -423,9 +464,23 @@ def _import_folder(job, folder, regenerate=False):
         pass  # brak folderu albo zostały w nim pliki zdjęć bez skanu w udziale
 
 
+def _guard_key(path):
+    return f"import:{path.parent.name}/{path.name}"
+
+
+def _blocked(job, path):
+    if _guard_key(path) not in worker_guard.skipped():
+        return False
+    job.skipped.append(f"{path.name}: pominięty, bo przy nim worker przerwał pracę (np. brak pamięci)")
+    return True
+
+
 def _regenerate(job, photo, source, reverse):
+    if _blocked(job, source):
+        return
     try:
-        photo.width, photo.height = convert_scan(source, photo)
+        with worker_guard.working_on(_guard_key(source)):
+            photo.width, photo.height = convert_scan(source, photo)
     except Exception as exc:
         logger.warning("Import: nie udało się przetworzyć %s: %s", source.name, exc)
         job.skipped.append(f"{source.name}: nie udało się odczytać pliku ({exc.__class__.__name__})")
@@ -458,9 +513,12 @@ def _regenerate(job, photo, source, reverse):
 
 
 def _attach_reverse(job, photo, reverse):
+    if _blocked(job, reverse):
+        return
     try:
         photo.reverse_checksum = file_checksum(reverse)
-        convert_scan(reverse, photo, reverse=True)
+        with worker_guard.working_on(_guard_key(reverse)):
+            convert_scan(reverse, photo, reverse=True)
         photo.has_reverse = True
     except Exception as exc:
         logger.warning("Import: nie udało się przetworzyć rewersu %s: %s", reverse.name, exc)

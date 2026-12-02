@@ -18,7 +18,8 @@ from django.db.models import F, Q
 from django.utils import timezone
 from PIL import Image
 
-from .importer import PREVIEW_QUALITY, THUMB_QUALITY, touch_heartbeat
+from . import worker_guard
+from .importer import PREVIEW_QUALITY, THUMB_QUALITY, limited_size, open_limited, touch_heartbeat
 from .marks import turn_marks
 from .models import Photo
 
@@ -53,15 +54,22 @@ def _rotate_file(path, delta, fmt, **options):
     """Obraca plik i zapisuje go obok jako plik tymczasowy. Zwraca ścieżkę tymczasową (albo None)."""
     if not path.is_file():
         return None
-    with Image.open(path) as image:
+    # 0.63.2: bardzo duży oryginał jest przy okazji zmniejszany do limitu pikseli, bo pełny obraz
+    # i jego obrócona kopia nie mieściły się razem w pamięci workera.
+    image, _ = open_limited(path)
+    with image:
         icc = image.info.get("icc_profile")
+        final = limited_size(image.size)
+        if final != image.size:
+            image.thumbnail(final, Image.Resampling.LANCZOS)
         rotated = image.transpose(TRANSPOSE[delta])
     tmp = path.with_name(f".{path.name}.obrot")
     try:
         rotated.save(tmp, fmt, icc_profile=icc, **options)
+        size = rotated.size
     finally:
         rotated.close()
-    return tmp
+    return tmp, size
 
 
 @contextmanager
@@ -92,6 +100,7 @@ def _bake(photo, reverse, heartbeat):
     # Najpierw wszystkie trzy pliki obok, potem szybka podmiana: przerwanie nie zostawia
     # zdjęcia z obróconą miniaturą i nieobróconym oryginałem.
     staged = []
+    original_size = None
     try:
         for path, fmt, options in (
             (photo.original_path(reverse), "JPEG", {"quality": settings.ARCHIVEHUB_ORIGINAL_QUALITY}),
@@ -102,9 +111,11 @@ def _bake(photo, reverse, heartbeat):
             ),
             (photo.thumb_path(reverse), "WEBP", {"quality": THUMB_QUALITY, "method": 4}),
         ):
-            tmp = _rotate_file(path, delta, fmt, **options)
-            if tmp:
-                staged.append((tmp, path))
+            result = _rotate_file(path, delta, fmt, **options)
+            if result:
+                staged.append((result[0], path))
+                if path == photo.original_path(reverse):
+                    original_size = result[1]
             if heartbeat:
                 touch_heartbeat()
     except Exception:
@@ -120,7 +131,9 @@ def _bake(photo, reverse, heartbeat):
         Photo.objects.filter(pk=photo.pk).update(reverse_applied_rotation=target)
     else:
         photo.applied_rotation = target
-        if delta in (90, 270):
+        if original_size:
+            photo.width, photo.height = original_size
+        elif delta in (90, 270):
             photo.width, photo.height = photo.height, photo.width
         Photo.objects.filter(pk=photo.pk).update(
             applied_rotation=target, width=photo.width, height=photo.height
@@ -137,11 +150,15 @@ def apply_rotations(now=None):
         rotated_at__lte=settled,
     ).select_related("album")
     done = 0
+    blocked = worker_guard.skipped()
     for photo in waiting:
         try:
-            bake(photo, reverse=False, heartbeat=True)
-            if photo.has_reverse:
-                bake(photo, reverse=True, heartbeat=True)
+            for reverse in (False, True) if photo.has_reverse else (False,):
+                key = f"obrot:{photo.pk}:{'rewers' if reverse else 'awers'}"
+                if key in blocked:
+                    continue
+                with worker_guard.working_on(key):
+                    bake(photo, reverse=reverse, heartbeat=True)
             done += 1
         except Exception:
             logger.exception("Obrót: nie udało się obrócić plików %s", photo)

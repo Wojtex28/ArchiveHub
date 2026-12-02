@@ -15,6 +15,15 @@ Wersja jest zapisana w `config/__init__.py`, a każda ma też tag w Git (`v0.13.
 
 ---
 
+## 0.63.2 (2026-11-30) · Poprawka: worker nie mieścił się w pamięci przy ogromnym skanie
+
+- Skan 440 Mpx (ok. 21 000 × 21 000 px) przy obrocie zajmował więcej niż 3 GB pamięci, więc worker był zabijany
+  i restartował się w kółko (935 razy). Nie działał przez to import, obroty ani nocna kopia bazy.
+- Import i obrót wczytują teraz bardzo duże skany od razu pomniejszone (JPEG dekodowany w mniejszej skali),
+  a plik pełnej rozdzielczości ma najwyżej 150 Mpx (`ARCHIVEHUB_ORIGINAL_MAX_PIXELS`). Zwykłe skany bez zmian.
+- Ochrona przed pętlą: worker zapisuje, nad którym plikiem pracuje. Jeśli przy nim padnie, po restarcie pomija ten plik,
+  zapisuje błąd w Panel → Stan serwera i pracuje dalej.
+
 ## 0.63.1 (2026-11-27) · Poprawka: pomniejszanie zdjęcia kółkiem myszy
 
 - Mysz z płynnym kółkiem (małe kroki przewijania) była brana za touchpad: zdjęcie dało się tylko lekko

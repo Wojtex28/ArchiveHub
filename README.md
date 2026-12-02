@@ -552,7 +552,10 @@ Zasady:
   pełnej rozdzielczości (wersja 5000 px) worker sam ustawia w kolejce po aktualizacji; skany muszą wtedy leżeć w udziale.
 - Strona albumu w panelu pokazuje, ile zajmuje on na dysku. Pełna rozdzielczość to zwykle 1–2 GB na album.
 - Jakość i rozmiary zmienisz w `.env`: `ARCHIVEHUB_ORIGINAL_QUALITY` (domyślnie 92),
-  `ARCHIVEHUB_ORIGINAL_MAX_SIDE` (0 = pełna rozdzielczość), `ARCHIVEHUB_PREVIEW_MAX_SIDE` (2560).
+  `ARCHIVEHUB_ORIGINAL_MAX_SIDE` (0 = pełna rozdzielczość), `ARCHIVEHUB_PREVIEW_MAX_SIDE` (2560),
+  `ARCHIVEHUB_ORIGINAL_MAX_PIXELS` (150 000 000: większy skan jest zmniejszany do 150 Mpx, żeby zmieścił się w pamięci workera).
+- Gdy worker padnie na jakimś pliku (np. brak pamięci), po restarcie pomija ten plik i zapisuje go w Panel → Stan serwera,
+  zamiast restartować się w kółko.
 
 ### Import wszystkich albumów naraz
 
