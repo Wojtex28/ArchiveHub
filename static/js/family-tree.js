@@ -2842,18 +2842,23 @@
   canvas.addEventListener("pointerup", endGesture);
   canvas.addEventListener("pointercancel", endGesture);
 
-  // Kółko myszy powiększa; touchpad (płynne przesunięcia) przesuwa, a rozsunięcie palców (ctrl) powiększa.
+  // Kółko myszy powiększa; touchpad (dwa palce) przesuwa, a rozsunięcie palców (ctrl) powiększa.
+  // 0.63.3: touchpad poznajemy po ruchu w bok, który przesuwanie dwoma palcami zawsze ma. Myszy z płynnym
+  // kółkiem też wysyłają małe kroki i wcześniej były brane za touchpad (kółko przewijało zamiast powiększać).
+  var touchpadUntil = 0;
   canvas.addEventListener("wheel", function (event) {
     event.preventDefault();
+    var now = Date.now();
     var smooth = event.deltaMode === 0 && (event.deltaX !== 0 || event.deltaY % 1 !== 0 || Math.abs(event.deltaY) < 40);
-    if (smooth && !event.ctrlKey) {
+    if (event.deltaMode === 0 && event.deltaX !== 0 && !event.shiftKey) touchpadUntil = now + 600;
+    if (!event.ctrlKey && now < touchpadUntil) {
       state.view.x -= event.deltaX;
       state.view.y -= event.deltaY;
       applyView();
       return;
     }
     var amount = event.deltaMode === 1 ? event.deltaY * 33 : event.deltaY;
-    zoomAt(event.clientX, event.clientY, Math.exp(-amount * (event.ctrlKey ? 0.01 : 0.002)));
+    zoomAt(event.clientX, event.clientY, Math.exp(-amount * (event.ctrlKey && smooth ? 0.01 : 0.002)));
   }, { passive: false });
 
   // Klawiatura: Enter na kafelku otwiera panel osoby.
