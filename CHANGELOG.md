@@ -15,6 +15,11 @@ Wersja jest zapisana w `config/__init__.py`, a każda ma też tag w Git (`v0.13.
 
 ---
 
+## 0.63.3 (2026-12-02) · Poprawka: kółko myszy w drzewie znowu powiększa
+
+- Mysz z płynnym kółkiem (małe kroki przewijania) była w drzewie brana za touchpad, więc kółko przesuwało
+  drzewo w górę i w dół, a powiększało dopiero z Ctrl. Touchpad poznajemy teraz po ruchu w bok, tak jak w przeglądarce zdjęć (0.63.1).
+
 ## 0.63.2 (2026-11-30) · Poprawka: worker nie mieścił się w pamięci przy ogromnym skanie
 
 - Skan 440 Mpx (ok. 21 000 × 21 000 px) przy obrocie zajmował więcej niż 3 GB pamięci, więc worker był zabijany

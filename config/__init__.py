@@ -1,2 +1,2 @@
 # Wersja aplikacji: 0.<numer etapu>.<poprawka>, opis zmian w CHANGELOG.md.
-__version__ = "0.63.2"
+__version__ = "0.63.3"
