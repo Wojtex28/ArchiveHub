@@ -2,6 +2,7 @@
 {% load static %}
 {% block title %}Logowanie · {{ site_title }}{% endblock %}
 {% block body_class %}page-landing page-login{% endblock %}
+{% block auth_class %} auth--split{% endblock %}
 {% block backdrop %}
 <div class="login-bg" data-login-bg aria-hidden="true">
   <div class="login-bg__photos"></div>
@@ -10,16 +11,29 @@
 {{ login_photos|json_script:"login-photos" }}
 <script src="{% static 'js/login-background.js' %}" defer></script>
 {% endblock %}
-{% block card %}
-<h1>Zaloguj się</h1>
-{% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
-<form method="post" novalidate>
-  {% csrf_token %}
-  <input type="hidden" name="next" value="{{ next }}">
-  {% include "includes/form_fields.html" %}
-  <button type="submit" class="button button--wide">Zaloguj</button>
-</form>
-{% endblock %}
-{% block after_card %}
-<p class="auth__aside">Pierwszy raz? <a href="{% url 'join' %}">Dołącz z kodem rodzinnym</a></p>
+{% block cards %}
+{% if messages %}<div class="auth__messages">{% for message in messages %}<p class="message message--{{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+<div class="auth__cards">
+  <section class="card auth__card" aria-labelledby="logowanie-tytul">
+    <h1 id="logowanie-tytul">Zaloguj się</h1>
+    <p class="lead auth__lead">Masz już konto w archiwum.</p>
+    {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="{% url 'login' %}" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% include "includes/form_fields.html" %}
+      <button type="submit" class="button button--wide">Zaloguj</button>
+    </form>
+  </section>
+  <section class="card auth__card auth__card--code" id="kod" aria-labelledby="kod-tytul">
+    <h2 id="kod-tytul">Pierwszy raz tutaj?</h2>
+    <p class="lead auth__lead">Wpisz kod rodzinny, który dostajesz od rodziny. Potem założysz konto albo obejrzysz archiwum jako gość.</p>
+    {% if code_error %}<p class="form-error" role="alert">{{ code_error }}</p>{% endif %}
+    <form method="post" action="{% url 'join' %}" novalidate>
+      {% csrf_token %}
+      {% include "includes/form_fields.html" with form=code_form %}
+      <button type="submit" class="button button--wide">Dalej</button>
+    </form>
+  </section>
+</div>
 {% endblock %}

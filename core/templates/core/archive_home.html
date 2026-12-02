@@ -3,12 +3,15 @@
 {% block title %}Archiwum · {{ site_title }}{% endblock %}
 {% block main_class %}app-main--archive{% endblock %}
 {% block main %}
-<h1>Witaj, {{ user }}</h1>
+{% if user.is_guest %}<h1>Witaj w archiwum</h1>
+<p class="guest-note">Przeglądasz jako gość. Możesz oglądać albumy, drzewo i Kalendarium. Żeby komentować, opisywać zdjęcia i pobierać je, <span class="guest-note__action">załóż konto przyciskiem „Załóż konto” na górze</span>. Po wylogowaniu albo zamknięciu przeglądarki trzeba wpisać kod ponownie.</p>
+{% else %}<h1>Witaj, {{ user }}</h1>{% endif %}
 {% with groups=user.family_groups.all %}
 {% if groups %}<p class="lead">Twoje grupy: {% for g in groups %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
 {% endwith %}
 {% include "core/includes/anniversaries.html" %}
-<div class="archive-layout">
+<div class="archive-layout{% if user.is_guest %} archive-layout--solo{% endif %}">
+  {% if not user.is_guest %}
   <aside class="archive-side" aria-label="Twoje albumy">
     <p class="archive-side__label">Twoje</p>
     <ul class="own-list">
@@ -38,6 +41,7 @@
       {% if not own_albums %}<p class="own-new__hint">Swój album zbiera zdjęcia z różnych albumów. Po utworzeniu gwiazdka ☆ przy zdjęciu zapyta, gdzie je dodać.</p>{% endif %}
     </details>
   </aside>
+  {% endif %}
 
   <section class="archive-albums" aria-labelledby="albumy-tytul">
     <div class="archive-albums__head">
@@ -77,7 +81,7 @@
     {% else %}
     <div class="empty-state">
       <p>Nie widzisz jeszcze żadnych albumów.</p>
-      <p>Jeśli masz kod do innej części archiwum, <a href="{% url 'add_code' %}">wpisz go tutaj</a>.</p>
+      {% if not user.is_guest %}<p>Jeśli masz kod do innej części archiwum, <a href="{% url 'add_code' %}">wpisz go tutaj</a>.</p>{% endif %}
     </div>
     {% endif %}
   </section>

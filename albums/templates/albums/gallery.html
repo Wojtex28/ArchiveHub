@@ -8,13 +8,14 @@
   {% if user.is_superuser %}<a class="button button--quiet" href="{% url 'panel:album_edit' album.pk %}">✎ Edytuj album</a>{% endif %}
 </div>
 {% if album.description %}<p class="lead album-description">{{ album.description|linebreaksbr }}</p>{% endif %}
-<p class="hint">{{ photos|length }} zdj. Kliknij zdjęcie, żeby obejrzeć je na całym ekranie. Zdjęcie leżące bokiem obrócisz przyciskami ↺ ↻, a powiększysz dwuklikiem, kółkiem myszy albo dwoma palcami. Pod 💬 dopiszesz, kiedy i gdzie zrobiono zdjęcie i kto na nim jest.</p>
+{% if user.is_guest %}<p class="hint">{{ photos|length }} zdj. Kliknij zdjęcie, żeby obejrzeć je na całym ekranie. Powiększysz je dwuklikiem, kółkiem myszy albo dwoma palcami, a pod 💬 zobaczysz, kto jest na zdjęciu.</p>
+{% else %}<p class="hint">{{ photos|length }} zdj. Kliknij zdjęcie, żeby obejrzeć je na całym ekranie. Zdjęcie leżące bokiem obrócisz przyciskami ↺ ↻, a powiększysz dwuklikiem, kółkiem myszy albo dwoma palcami. Pod 💬 dopiszesz, kiedy i gdzie zrobiono zdjęcie i kto na nim jest.</p>{% endif %}
 {% if photos %}
-<div class="gallery-actions" data-gallery-actions>
+{% if not user.is_guest %}<div class="gallery-actions" data-gallery-actions>
   <a class="button" href="{% url 'albums:album_download_all' album.pk %}">Pobierz cały album <span class="gallery-actions__size">(ZIP, {{ album_size|filesizeformat }})</span></a>
   <button type="button" class="button button--quiet" data-select-start hidden>Zaznacz zdjęcia do pobrania</button>
   {% if album.originals_url %}<a class="gallery-actions__link" href="{{ album.originals_url }}" target="_blank" rel="noopener noreferrer">Oryginalne skany PNG w Google Drive ↗</a>{% endif %}
-</div>
+</div>{% endif %}
 <form method="post" action="{% url 'albums:album_download' album.pk %}" class="gallery-form" data-select-form>
 {% csrf_token %}
 <ul class="gallery-grid" data-gallery{% if has_own_albums %} data-own-albums{% endif %} data-album-title="{{ album.display_title }}" data-csrf="{{ csrf_token }}">

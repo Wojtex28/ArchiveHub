@@ -61,6 +61,7 @@ w projekcie.
 | 61 | Kolejność albumów, mniejsze kafelki, tło logowania z albumów | **gotowe** |
 | 62 | Oś lat w albumach, rok śmierci na osi czasu | **gotowe** |
 | 63 | Kalendarium: jedna oś czasu rodziny z opisami | **gotowe** |
+| 64 | Kod rodzinny obok logowania, przeglądanie jako gość | w PR |
 
 ## Technologie
 

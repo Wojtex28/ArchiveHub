@@ -8,7 +8,7 @@
   </dl>
   {% if photo.description %}<p class="metadata__description">{{ photo.description|linebreaksbr }}</p>{% endif %}
   {% if has_metadata and photo.described_at %}<p class="metadata__meta">Ostatnia zmiana: {% if photo.described_by %}{{ photo.described_by.username }}{% else %}konto usunięte{% endif %}, <time datetime="{{ photo.described_at|date:'c' }}">{{ photo.described_at|date:"j E Y, H:i" }}</time></p>{% endif %}
-  <details class="metadata__edit"{% if metadata_open %} open{% endif %}>
+  {% if not user.is_guest %}<details class="metadata__edit"{% if metadata_open %} open{% endif %}>
     <summary class="metadata__toggle">{% if has_metadata %}Popraw datę, miejsce i opis{% else %}Dodaj datę, miejsce i opis{% endif %}</summary>
     <form method="post" action="{% url 'albums:metadata' photo.pk %}" class="metadata__form" data-metadata-form novalidate>
       {% csrf_token %}
@@ -24,7 +24,7 @@
       {% endfor %}
       <button type="submit" class="button">Zapisz opis</button>
     </form>
-  </details>
+  </details>{% endif %}
   {# 0.58.1: nazwa pliku skanu sprzed importu, małym drukiem na końcu sekcji. #}
   {% if photo.source_name %}<p class="metadata__file">Plik: <span class="metadata__file-name" title="Folder i plik skanu sprzed importu">{{ photo.album.folder }}/{{ photo.source_name }}</span></p>{% endif %}
   <datalist id="tagi-podpowiedzi">{% for name in suggestions.tags %}<option value="{{ name }}"></option>{% endfor %}</datalist>

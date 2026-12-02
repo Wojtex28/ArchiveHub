@@ -414,6 +414,35 @@ button.button--quiet { border: 1px solid var(--rule-strong); }
   background: rgb(var(--paper-rgb) / 0.86);
 }
 
+/* ETAP 64: logowanie i kod rodzinny obok siebie. */
+.auth--split { max-width: 54rem; }
+.auth__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: stretch; }
+.auth__card { display: flex; flex-direction: column; }
+.auth__card form { margin-top: auto; }
+.auth__card h1, .auth__card h2 { font: 400 1.75rem/1.2 var(--serif); }
+.auth__lead { margin-top: -0.25rem; }
+.auth__card--code { border-color: var(--rule-strong); }
+.auth__messages { margin-bottom: 1rem; }
+@media (max-width: 40rem) {
+  .auth__cards { grid-template-columns: minmax(0, 1fr); }
+  .auth--split { padding-top: 1.5rem; }
+}
+.guest-choice { margin-top: 1.5rem; }
+.guest-choice__or { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1rem; color: var(--ink-quiet); font-size: 0.875rem; }
+.guest-choice__or::before, .guest-choice__or::after { content: ""; flex: 1; border-top: 1px solid var(--rule); }
+.guest-choice .hint { margin: 0.625rem 0 0; font-size: 0.875rem; }
+
+/* Gość tylko ogląda: bez obracania, ulubionych i pobierania (także w przeglądarce zdjęć z JavaScriptu). */
+.guest-badge { display: inline-flex; align-items: center; padding: 0.125rem 0.625rem; border-radius: 999px; background: var(--rule-strong); color: var(--ink); font-size: 0.8125rem; font-weight: 600; }
+.app-header__nav .guest-signup { font-weight: 600; color: var(--accent); }
+.guest-note { padding: 0.75rem 1rem; border-radius: 8px; background: var(--card); border: 1px solid var(--rule); color: var(--ink-quiet); }
+.archive-layout.archive-layout--solo { grid-template-columns: minmax(0, 1fr); }
+.is-guest .viewer__rotate,
+.is-guest .viewer__favorite,
+.is-guest .viewer__download,
+.is-guest .gallery-tile__favorite,
+.is-guest .gallery-select { display: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
