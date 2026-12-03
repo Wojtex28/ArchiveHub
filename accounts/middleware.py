@@ -1,6 +1,7 @@
 """ETAP 64: gość tylko ogląda.
 
-Konto gościa nie może niczego zapisać (komentarze, opisy, drzewo, obroty, ulubione) ani pobierać plików.
+Konto gościa nie może niczego zapisać (komentarze, opisy, drzewo, ulubione) ani pobierać plików.
+Wyjątek: obracanie zdjęć leżących bokiem (0.64.1).
 Przyciski są ukryte w szablonach, a ta warstwa pilnuje tego także przy wywołaniach z pominięciem strony.
 """
 
@@ -9,8 +10,8 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import redirect
 from django.urls import Resolver404, resolve
 
-# Zapisy, które gość może zrobić: wylogowanie, motyw strony i przejście do zakładania konta.
-GUEST_POST_ALLOWED = {"logout", "set_theme", "guest_signup"}
+# Zapisy, które gość może zrobić: wylogowanie, motyw strony, zakładanie konta i obracanie zdjęć (0.64.1).
+GUEST_POST_ALLOWED = {"logout", "set_theme", "guest_signup", "albums:rotate"}
 # Strony, których gość nie otwiera: pobieranie, ulubione, własne albumy i ustawienia konta.
 GUEST_PAGES_BLOCKED = {
     "albums:download",

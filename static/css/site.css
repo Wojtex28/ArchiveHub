@@ -431,13 +431,28 @@ button.button--quiet { border: 1px solid var(--rule-strong); }
 .guest-choice__or { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1rem; color: var(--ink-quiet); font-size: 0.875rem; }
 .guest-choice__or::before, .guest-choice__or::after { content: ""; flex: 1; border-top: 1px solid var(--rule); }
 .guest-choice .hint { margin: 0.625rem 0 0; font-size: 0.875rem; }
+.guest-offer__button {
+  display: flex; align-items: center; gap: 0.875rem; width: 100%; padding: 0.875rem 1rem;
+  border: 2px solid var(--accent); border-radius: 14px; background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.guest-offer__button:hover, .guest-offer__button:focus-visible {
+  background: color-mix(in srgb, var(--accent) 16%, transparent); transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgb(var(--shadow) / 0.14);
+}
+.guest-offer__icon { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--accent); font-size: 1.375rem; }
+.guest-offer__text { display: flex; flex-direction: column; gap: 0.125rem; flex: 1; min-width: 0; }
+.guest-offer__title { font-weight: 700; font-size: 1.0625rem; color: var(--accent); }
+.guest-offer__sub { font-size: 0.875rem; color: var(--ink-quiet); }
+.guest-offer__arrow { flex: none; font-size: 1.375rem; color: var(--accent); transition: transform 0.15s; }
+.guest-offer__button:hover .guest-offer__arrow { transform: translateX(3px); }
 
-/* Gość tylko ogląda: bez obracania, ulubionych i pobierania (także w przeglądarce zdjęć z JavaScriptu). */
+/* Gość tylko ogląda (i obraca zdjęcia): bez ulubionych i pobierania (także w przeglądarce zdjęć z JavaScriptu). */
 .guest-badge { display: inline-flex; align-items: center; padding: 0.125rem 0.625rem; border-radius: 999px; background: var(--rule-strong); color: var(--ink); font-size: 0.8125rem; font-weight: 600; }
 .app-header__nav .guest-signup { font-weight: 600; color: var(--accent); }
 .guest-note { padding: 0.75rem 1rem; border-radius: 8px; background: var(--card); border: 1px solid var(--rule); color: var(--ink-quiet); }
 .archive-layout.archive-layout--solo { grid-template-columns: minmax(0, 1fr); }
-.is-guest .viewer__rotate,
 .is-guest .viewer__favorite,
 .is-guest .viewer__download,
 .is-guest .gallery-tile__favorite,
