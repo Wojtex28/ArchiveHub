@@ -38,6 +38,8 @@ logger = logging.getLogger(__name__)
 
 BLOCKED_MESSAGE = "Za dużo nieudanych prób. Odczekaj kwadrans i spróbuj ponownie."
 JOIN_SESSION_KEY = "join_code_id"
+# ETAP 64: kod, którym gość wszedł; „Załóż konto” z paska gościa wraca z nim do kroku 2.
+GUEST_CODE_SESSION_KEY = "guest_code_id"
 # Hasło się zgadza, czekamy na kod z aplikacji: {"user": pk, "backend": ..., "at": czas}.
 PENDING_SESSION_KEY = "two_factor_pending"
 PENDING_SECONDS = 5 * 60
@@ -101,16 +103,31 @@ def login_view(request):
                 ratelimit.clear("login", request, username)
                 return _finish_login(request, user)
 
+    return _login_page(request, form=form, error=error)
+
+
+def _login_page(request, form=None, code_form=None, error=None, code_error=None, focus="login"):
+    """ETAP 64: logowanie i kod rodzinny obok siebie na jednej stronie (/logowanie/ i /dolacz/)."""
+    form = form or LoginForm()
+    code_form = code_form or JoinCodeForm(auto_id="kod_%s")
+    # Autofocus tylko w jednym polu: w logowaniu albo (na /dolacz/) w kodzie.
+    if focus == "code":
+        form.fields["username"].widget.attrs.pop("autofocus", None)
+    else:
+        code_form.fields["code"].widget.attrs.pop("autofocus", None)
+    blocked = BLOCKED_MESSAGE in (error, code_error)
     return render(
         request,
         "accounts/login.html",
         {
             "form": form,
             "error": error,
+            "code_form": code_form,
+            "code_error": code_error,
             "next": request.GET.get("next", ""),
             "login_photos": login_background(),
         },
-        status=429 if error == BLOCKED_MESSAGE else 200,
+        status=429 if blocked else 200,
     )
 
 
@@ -298,11 +315,11 @@ def logout_view(request):
 
 @require_http_methods(["GET", "HEAD", "POST"])
 def join_code_view(request):
-    """Krok 1: kod rodzinny."""
+    """Krok 1: kod rodzinny (pole obok logowania; /dolacz/ to ta sama strona z kursorem w kodzie)."""
     if request.user.is_authenticated:
         return redirect("archive")
 
-    form = JoinCodeForm(request.POST or None)
+    form = JoinCodeForm(request.POST or None, auto_id="kod_%s")
     error = None
     if request.method == "POST" and form.is_valid():
         if ratelimit.is_blocked("code", request):
@@ -317,12 +334,7 @@ def join_code_view(request):
                 request.session[JOIN_SESSION_KEY] = code.pk
                 return redirect("join_profile")
 
-    return render(
-        request,
-        "accounts/join_code.html",
-        {"form": form, "error": error},
-        status=429 if error == BLOCKED_MESSAGE else 200,
-    )
+    return _login_page(request, code_form=form, code_error=error, focus="code")
 
 
 def _code_from_session(request):
@@ -365,6 +377,52 @@ def join_profile_view(request):
         return redirect("archive")
 
     return render(request, "accounts/join_profile.html", {"form": form, "group": code.group})
+
+
+def guest_account(group):
+    """Wspólne konto gościa grupy: bez hasła, tylko oglądanie, widzi albumy tej grupy."""
+    User = get_user_model()
+    guest, _ = User.objects.get_or_create(
+        username=f"~gosc-{group.pk}",
+        defaults={"display_name": "Gość", "is_guest": True},
+    )
+    if not guest.is_guest or guest.has_usable_password() or guest.tree_access != User.TREE_VIEW:
+        guest.is_guest = True
+        guest.set_unusable_password()
+        guest.tree_access = User.TREE_VIEW
+        guest.save()
+    guest.family_groups.set([group])
+    return guest
+
+
+@require_POST
+def guest_login_view(request):
+    """Krok 2, druga droga: przeglądanie jako gość, bez zakładania konta."""
+    if request.user.is_authenticated:
+        return redirect("archive")
+    code = _code_from_session(request)
+    if code is None:
+        messages.info(request, "Zacznij od wpisania kodu rodzinnego.")
+        return redirect("login")
+    guest = guest_account(code.group)
+    login(request, guest, backend="accounts.backends.CaseInsensitiveModelBackend")
+    # Sesja gościa trwa do wylogowania albo zamknięcia przeglądarki.
+    request.session.set_expiry(0)
+    request.session[GUEST_CODE_SESSION_KEY] = code.pk
+    logger.info("Gość wszedł kodem %s (grupa %s) z %s", code.pk, code.group, ratelimit.client_ip(request))
+    return redirect("archive")
+
+
+@require_POST
+def guest_signup_view(request):
+    """„Załóż konto” z paska gościa: wylogowuje i wraca do kroku 2 z tym samym kodem."""
+    code_id = request.session.get(GUEST_CODE_SESSION_KEY)
+    logout(request)
+    if code_id:
+        request.session[JOIN_SESSION_KEY] = code_id
+        if _code_from_session(request) is not None:
+            return redirect("join_profile")
+    return redirect("login")
 
 
 @login_required

@@ -15,6 +15,19 @@ Wersja jest zapisana w `config/__init__.py`, a każda ma też tag w Git (`v0.13.
 
 ---
 
+## 0.64.0 (2026-12-02) · ETAP 64: kod rodzinny obok logowania, przeglądanie jako gość
+
+- Strona logowania ma dwie karty obok siebie (na telefonie jedna pod drugą): „Zaloguj się” i „Pierwszy raz tutaj?”
+  z polem na kod rodzinny. Link `/dolacz/` z Panelu otwiera tę samą stronę z kursorem w polu kodu.
+- Po przyjęciu kodu: „Załóż swoje konto” (jak dotąd) albo **„Przeglądaj jako gość”**.
+- Gość widzi albumy grupy z tego kodu, drzewo i Kalendarium, ale tylko ogląda: bez komentarzy, opisów, osób na zdjęciach,
+  obracania, ulubionych, własnych albumów i pobierania. Serwer odrzuca każdą próbę zapisu gościa, nie tylko ukrywa przyciski.
+- Sesja gościa kończy się po wylogowaniu albo zamknięciu przeglądarki. „Załóż konto” na pasku gościa wraca do zakładania konta
+  z tym samym kodem.
+- Każda grupa ma jedno wspólne konto gościa bez hasła (nie da się na nie zalogować hasłem). Nie liczy się do limitu użyć kodu
+  i nie pojawia się w Panelu → Użytkownicy; wejście gościa trafia do dziennika w Panel → Stan serwera.
+- Migracja `accounts/0006_konto_goscia` dodaje tylko pole `is_guest`.
+
 ## 0.63.3 (2026-12-02) · Poprawka: kółko myszy w drzewie znowu powiększa
 
 - Mysz z płynnym kółkiem (małe kroki przewijania) była w drzewie brana za touchpad, więc kółko przesuwało

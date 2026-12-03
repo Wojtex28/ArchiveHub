@@ -66,6 +66,9 @@ class User(AbstractUser):
         "logowanie dwuskładnikowe od", null=True, blank=True, editable=False
     )
     totp_last_counter = models.BigIntegerField(default=0, editable=False)
+    # ETAP 64: wspólne konto gościa grupy (jedno na grupę). Tylko oglądanie, bez hasła,
+    # sesja kończy się po wylogowaniu albo zamknięciu przeglądarki.
+    is_guest = models.BooleanField("konto gościa", default=False, editable=False)
 
     class Meta:
         verbose_name = "użytkownik"
@@ -83,7 +86,7 @@ class User(AbstractUser):
 
     @property
     def can_edit_tree(self):
-        return self.is_superuser or self.tree_access == self.TREE_EDIT
+        return self.is_superuser or (self.tree_access == self.TREE_EDIT and not self.is_guest)
 
     @property
     def has_two_factor(self):

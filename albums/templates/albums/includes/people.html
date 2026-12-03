@@ -1,12 +1,12 @@
 {% load l10n %}<section class="people" id="osoby" aria-labelledby="osoby-tytul">
   <h2 class="panel-section__title" id="osoby-tytul">Kto jest na zdjęciu</h2>
   {% if photo_people %}
-  <ul class="chips people__list" data-marks data-mark-url="{% url 'albums:mark' photo.pk %}">{% for person in photo_people %}<li data-person="{{ person.pk }}" data-name="{{ person.name }}"{% if person.mark %} data-x="{{ person.mark.x|unlocalize }}" data-y="{{ person.mark.y|unlocalize }}"{% endif %}><a class="chip" href="{% url 'albums:search' %}?osoba={{ person.name|urlencode }}" title="Wszystkie zdjęcia: {{ person.name }}">{{ person.name }}{% if person.namesake_years %} <span class="chip__count">{{ person.namesake_years }}</span>{% endif %}</a>{% if person.in_tree and can_view_tree %}<a class="people__tree" href="{% url 'family:person' person.pk %}" title="{{ person.name }} w drzewie rodziny" aria-label="{{ person.name }} w drzewie rodziny">🌳</a>{% endif %}<button type="button" class="people__mark{% if person.mark %} is-set{% endif %}" data-mark-person title="{% if person.mark %}Zmień punkt na zdjęciu: {{ person.name }}{% else %}Wskaż na zdjęciu: {{ person.name }}{% endif %}" aria-label="{% if person.mark %}Zmień punkt na zdjęciu: {{ person.name }}{% else %}Wskaż na zdjęciu: {{ person.name }}{% endif %}">📍</button></li>{% endfor %}</ul>
-  <p class="metadata__help people__mark-help">📍 przy osobie pozwala wskazać ją punktem na zdjęciu.</p>
+  <ul class="chips people__list" data-marks data-mark-url="{% url 'albums:mark' photo.pk %}">{% for person in photo_people %}<li data-person="{{ person.pk }}" data-name="{{ person.name }}"{% if person.mark %} data-x="{{ person.mark.x|unlocalize }}" data-y="{{ person.mark.y|unlocalize }}"{% endif %}><a class="chip" href="{% url 'albums:search' %}?osoba={{ person.name|urlencode }}" title="Wszystkie zdjęcia: {{ person.name }}">{{ person.name }}{% if person.namesake_years %} <span class="chip__count">{{ person.namesake_years }}</span>{% endif %}</a>{% if person.in_tree and can_view_tree %}<a class="people__tree" href="{% url 'family:person' person.pk %}" title="{{ person.name }} w drzewie rodziny" aria-label="{{ person.name }} w drzewie rodziny">🌳</a>{% endif %}{% if not user.is_guest %}<button type="button" class="people__mark{% if person.mark %} is-set{% endif %}" data-mark-person title="{% if person.mark %}Zmień punkt na zdjęciu: {{ person.name }}{% else %}Wskaż na zdjęciu: {{ person.name }}{% endif %}" aria-label="{% if person.mark %}Zmień punkt na zdjęciu: {{ person.name }}{% else %}Wskaż na zdjęciu: {{ person.name }}{% endif %}">📍</button>{% endif %}</li>{% endfor %}</ul>
+  {% if not user.is_guest %}<p class="metadata__help people__mark-help">📍 przy osobie pozwala wskazać ją punktem na zdjęciu.</p>{% endif %}
   {% else %}
-  <p class="metadata__empty">Nikt jeszcze nie oznaczył osób na tym zdjęciu. Wiesz, kto na nim jest?</p>
+  <p class="metadata__empty">Nikt jeszcze nie oznaczył osób na tym zdjęciu.{% if not user.is_guest %} Wiesz, kto na nim jest?{% endif %}</p>
   {% endif %}
-  <details class="metadata__edit"{% if people_open %} open{% endif %}>
+  {% if not user.is_guest %}<details class="metadata__edit"{% if people_open %} open{% endif %}>
     <summary class="metadata__toggle">{% if photo_people %}Popraw osoby{% else %}Dodaj osoby{% endif %}</summary>
     <form method="post" action="{% url 'albums:metadata' photo.pk %}" class="metadata__form" data-people-form novalidate>
       {% csrf_token %}
@@ -22,7 +22,7 @@
       {% endfor %}
       <button type="submit" class="button">Zapisz osoby</button>
     </form>
-  </details>
+  </details>{% endif %}
   {{ people_choices|json_script:"osoby-wybor" }}
   <datalist id="osoby-podpowiedzi">{% for name in suggestions.people %}<option value="{{ name }}"></option>{% endfor %}</datalist>
 </section>

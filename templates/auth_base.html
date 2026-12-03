@@ -2,12 +2,14 @@
 {% block body_class %}page-landing{% endblock %}
 {% block content %}
 {% block backdrop %}{% endblock %}
-<main class="auth">
+<main class="auth{% block auth_class %}{% endblock %}">
   <a class="auth__brand" href="{% url 'landing' %}">{{ site_title }}</a>
+  {% block cards %}
   <div class="card">
     {% if messages %}{% for message in messages %}<p class="message message--{{ message.tags }}">{{ message }}</p>{% endfor %}{% endif %}
     {% block card %}{% endblock %}
   </div>
+  {% endblock %}
   {% block after_card %}{% endblock %}
 </main>
 {% endblock %}

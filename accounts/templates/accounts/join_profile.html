@@ -1,12 +1,23 @@
 {% extends "auth_base.html" %}
 {% block title %}Dołącz · {{ site_title }}{% endblock %}
 {% block card %}
-<p class="step">Krok 2 z 2</p>
+<p class="step">Kod przyjęty · grupa {{ group.name }}</p>
 <h1>Załóż swoje konto</h1>
-<p class="lead">Dołączasz do grupy <strong>{{ group.name }}</strong>. Wybierz nick i własne hasło.</p>
+<p class="lead">Z kontem możesz komentować, opisywać zdjęcia, uzupełniać drzewo i pobierać zdjęcia. Wybierz nick i własne hasło.</p>
 <form method="post" novalidate>
   {% csrf_token %}
   {% include "includes/form_fields.html" %}
   <button type="submit" class="button button--wide">Załóż konto</button>
 </form>
+<div class="guest-choice">
+  <p class="guest-choice__or"><span>albo</span></p>
+  <form method="post" action="{% url 'guest_login' %}">
+    {% csrf_token %}
+    <button type="submit" class="button button--quiet button--wide">Przeglądaj jako gość</button>
+  </form>
+  <p class="hint">Bez konta: tylko oglądanie albumów, drzewa i Kalendarium, bez komentowania i zmian. Po wylogowaniu albo zamknięciu przeglądarki trzeba wpisać kod ponownie.</p>
+</div>
+{% endblock %}
+{% block after_card %}
+<p class="auth__aside"><a href="{% url 'login' %}">← Wróć do logowania</a></p>
 {% endblock %}

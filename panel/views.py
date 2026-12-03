@@ -64,6 +64,11 @@ logger = logging.getLogger(__name__)
 User = get_user_model()
 
 
+def _accounts():
+    """Konta osób, bez wspólnych kont gości (ETAP 64)."""
+    return User.objects.filter(is_guest=False)
+
+
 def master_required(view):
     """Panel jest tylko dla administratora. Innym zalogowanym udaje, że nie istnieje (404)."""
 
@@ -85,17 +90,17 @@ def master_required(view):
 def dashboard(request):
     albums = Album.objects.filter(folder_missing=False)
     # Ostatnie zdarzenia: dołączenia i synchronizacje, najnowsze na górze.
-    events = [
-        (person.date_joined, "join", person) for person in User.objects.order_by("-date_joined")[:8]
-    ] + [(report.started_at, "sync", report) for report in SyncReport.objects.all()[:8]]
+    events = [(person.date_joined, "join", person) for person in _accounts().order_by("-date_joined")[:8]] + [
+        (report.started_at, "sync", report) for report in SyncReport.objects.all()[:8]
+    ]
     events += [(job.finished_at, "import", job) for job in ImportJob.objects.exclude(finished_at=None)[:8]]
     events.sort(key=lambda event: event[0], reverse=True)
     return render(
         request,
         "panel/dashboard.html",
         {
-            "user_count": User.objects.filter(is_active=True).count(),
-            "inactive_count": User.objects.filter(is_active=False).count(),
+            "user_count": User.objects.filter(is_active=True, is_guest=False).count(),
+            "inactive_count": User.objects.filter(is_active=False, is_guest=False).count(),
             "album_count": albums.count(),
             "photo_count": albums.aggregate(total=Sum("photo_count"))["total"] or 0,
             "group_count": FamilyGroup.objects.count(),
@@ -118,7 +123,11 @@ def dashboard(request):
 
 @master_required
 def user_list(request):
-    users = User.objects.order_by("-is_active", "username").prefetch_related("family_groups")
+    users = (
+        User.objects.filter(is_guest=False)
+        .order_by("-is_active", "username")
+        .prefetch_related("family_groups")
+    )
     return render(request, "panel/user_list.html", {"users": users, "tree_choices": User.TREE_ACCESS})
 
 
@@ -131,7 +140,11 @@ def tree_access_all(request):
     if access not in labels:
         messages.error(request, "Wybierz dostęp do drzewa.")
         return redirect("panel:user_list")
-    changed = User.objects.filter(is_superuser=False).exclude(tree_access=access).update(tree_access=access)
+    changed = (
+        User.objects.filter(is_superuser=False, is_guest=False)
+        .exclude(tree_access=access)
+        .update(tree_access=access)
+    )
     logger.info("Administrator %s ustawił drzewo dla wszystkich kont: %s", request.user, access)
     messages.success(
         request, f"Drzewo rodzinne dla wszystkich kont: {labels[access]} (zmienione konta: {changed})."
@@ -158,7 +171,7 @@ def user_create(request):
 @master_required
 @require_http_methods(["GET", "HEAD", "POST"])
 def user_detail(request, pk):
-    person = get_object_or_404(User, pk=pk)
+    person = get_object_or_404(User, pk=pk, is_guest=False)
     edit_form = UserEditForm(instance=person)
     password_form = SetPasswordForm(person)
 
@@ -268,7 +281,7 @@ def group_list(request):
         messages.success(request, f"Utworzono grupę „{group.name}”.")
         return redirect("panel:group_list")
     groups = FamilyGroup.objects.prefetch_related(
-        Prefetch("members", queryset=User.objects.order_by("username"))
+        Prefetch("members", queryset=User.objects.filter(is_guest=False).order_by("username"))
     ).annotate(code_count=Count("invite_codes", distinct=True), album_count=Count("albums", distinct=True))
     return render(request, "panel/group_list.html", {"groups": groups, "form": form})
 
