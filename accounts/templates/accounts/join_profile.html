@@ -10,12 +10,19 @@
   <button type="submit" class="button button--wide">Załóż konto</button>
 </form>
 <div class="guest-choice">
-  <p class="guest-choice__or"><span>albo</span></p>
-  <form method="post" action="{% url 'guest_login' %}">
+  <p class="guest-choice__or"><span>albo bez zakładania konta</span></p>
+  <form method="post" action="{% url 'guest_login' %}" class="guest-offer">
     {% csrf_token %}
-    <button type="submit" class="button button--quiet button--wide">Przeglądaj jako gość</button>
+    <button type="submit" class="guest-offer__button">
+      <span class="guest-offer__icon" aria-hidden="true">👀</span>
+      <span class="guest-offer__text">
+        <span class="guest-offer__title">Przeglądaj jako gość</span>
+        <span class="guest-offer__sub">Od razu, bez nicku i hasła</span>
+      </span>
+      <span class="guest-offer__arrow" aria-hidden="true">→</span>
+    </button>
   </form>
-  <p class="hint">Bez konta: tylko oglądanie albumów, drzewa i Kalendarium, bez komentowania i zmian. Po wylogowaniu albo zamknięciu przeglądarki trzeba wpisać kod ponownie.</p>
+  <p class="hint">Gość ogląda albumy, drzewo i Kalendarium, ale nie komentuje i niczego nie zmienia. Po wylogowaniu albo zamknięciu przeglądarki trzeba wpisać kod ponownie.</p>
 </div>
 {% endblock %}
 {% block after_card %}

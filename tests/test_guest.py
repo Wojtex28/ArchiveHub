@@ -117,7 +117,6 @@ def test_guest_cannot_comment_or_edit(client, archive):
     photo.refresh_from_db()
     assert photo.place == ""
     assert client.post(reverse("albums:favorite", args=[photo.pk]), {"ulubione": "1"}).status_code == 403
-    assert client.post(reverse("albums:rotate", args=[photo.pk]), {"side": "awers"}).status_code == 403
     assert client.post(reverse("family:person_add"), {"name": "Jan"}).status_code == 403
 
 
@@ -167,3 +166,11 @@ def test_guest_cannot_log_in_with_password(client, archive):
     response = client.post(reverse("login"), {"username": guest.username, "password": ""})
     assert response.status_code == 200
     assert "_auth_user_id" not in client.session
+
+
+def test_guest_can_rotate(client, archive):
+    enter_as_guest(client)
+    photo = archive["photo"]
+    response = client.post(reverse("albums:rotate", args=[photo.pk]), {"side": "awers", "direction": "prawo"})
+    assert response.status_code == 200
+    assert response.json()["rotation"] == 90
