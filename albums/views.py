@@ -2,7 +2,6 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count
 from django.http import (
     FileResponse,
     Http404,
@@ -26,7 +25,7 @@ from .downloads import (
     safe_name,
     take_zip_slot,
 )
-from .models import Album, Photo, favorite_ids
+from .models import Album, Photo, comment_count, favorite_ids
 from .photo_panel import panel_context
 from .rotation import rotate
 
@@ -84,14 +83,20 @@ def _visible_album(request, pk):
     return get_object_or_404(Album.objects.visible_to(request.user), pk=pk)
 
 
+def _album_photos(request, album):
+    """Zdjęcia albumu, które ta osoba widzi: bez ukrytych przez administratora (ETAP 65)."""
+    photos = album.photos.filter(file_missing=False)
+    if not request.user.is_superuser:
+        photos = photos.filter(is_private=False)
+    return photos
+
+
 @require_safe
 @login_required
 def album_gallery(request, pk):
     album = _visible_album(request, pk)
     photos = list(
-        album.photos.filter(file_missing=False)
-        .annotate(comment_count=Count("comments"))
-        .prefetch_related("people")
+        _album_photos(request, album).annotate(comment_count=comment_count()).prefetch_related("people")
     )
     return render(
         request,
@@ -117,7 +122,7 @@ def render_photo_page(
 ):
     """Strona zdjęcia; z formularzem także po nieudanym zapisie komentarza albo opisu bez JavaScriptu."""
     album = _visible_album(request, album_pk)
-    ids = list(album.photos.filter(file_missing=False).values_list("pk", flat=True))
+    ids = list(_album_photos(request, album).values_list("pk", flat=True))
     if pk not in ids:
         raise Http404
     photo = get_object_or_404(Photo, pk=pk)
@@ -142,6 +147,26 @@ def render_photo_page(
         },
         status=400 if failed else 200,
     )
+
+
+@require_POST
+@login_required
+def photo_private(request, pk):
+    """ETAP 65: administrator ukrywa zdjęcie przed rodziną (albo pokazuje je z powrotem)."""
+    if not request.user.is_superuser:
+        raise Http404
+    photo = get_object_or_404(Photo.objects.select_related("album"), pk=pk)
+    photo.is_private = request.POST.get("ukryte") == "1"
+    photo.save(update_fields=["is_private"])
+    logger.info(
+        "Administrator %s %s zdjęcie %s", request.user, "ukrył" if photo.is_private else "odkrył", photo
+    )
+    from .comments import photo_page_url, wants_fragment
+    from .photo_panel import fragment
+
+    if wants_fragment(request):
+        return fragment(request, photo)
+    return redirect(photo_page_url(photo, "ukrycie"))
 
 
 @require_POST
@@ -181,7 +206,7 @@ def album_download(request, pk):
     """Zaznaczone zdjęcia albumu jako jeden ZIP (z rewersami)."""
     album = _visible_album(request, pk)
     ids = [int(value) for value in request.POST.getlist("photos") if value.isdigit()][:MAX_SELECTED]
-    photos = list(album.photos.filter(pk__in=ids, file_missing=False))
+    photos = list(_album_photos(request, album).filter(pk__in=ids))
     if not photos:
         messages.error(request, "Zaznacz co najmniej jedno zdjęcie.")
         return redirect("albums:gallery", album.pk)
@@ -196,7 +221,7 @@ def album_download(request, pk):
 def album_download_all(request, pk):
     """Cały album (z rewersami) jako jeden ZIP."""
     album = _visible_album(request, pk)
-    photos = list(album.photos.filter(file_missing=False))
+    photos = list(_album_photos(request, album))
     if not photos:
         raise Http404
     name = f"{safe_name(album.title)}.zip"

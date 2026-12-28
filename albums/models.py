@@ -29,9 +29,15 @@ class AlbumQuerySet(models.QuerySet):
 
 class PhotoQuerySet(models.QuerySet):
     def visible_to(self, user):
-        """Zdjęcia z albumów, które dana osoba może oglądać."""
+        """Zdjęcia z albumów, które dana osoba może oglądać.
+
+        ETAP 65: zdjęcia ukryte przez administratora (``is_private``) widzi tylko on.
+        """
         # Każdy plik zdjęcia (miniatura, podgląd, oryginał) przechodzi przez to sprawdzenie.
-        return self.filter(album__in=Album.objects.visible_to(user))
+        photos = self.filter(album__in=Album.objects.visible_to(user))
+        if not user.is_superuser:
+            photos = photos.filter(is_private=False)
+        return photos
 
 
 class Album(models.Model):
@@ -99,9 +105,9 @@ class Album(models.Model):
     @property
     def cover_photo(self):
         """Okładka wybrana w panelu, a bez niej pierwsze zdjęcie albumu."""
-        if self.cover_id and not self.cover.file_missing:
+        if self.cover_id and not self.cover.file_missing and not self.cover.is_private:
             return self.cover
-        return self.photos.filter(file_missing=False).first()
+        return self.photos.filter(file_missing=False, is_private=False).first()
 
     @property
     def path(self):
@@ -144,6 +150,8 @@ class Photo(models.Model):
     has_reverse = models.BooleanField("ma rewers", default=False)
     reverse_checksum = models.CharField(max_length=64, blank=True)
     file_missing = models.BooleanField("brak pliku", default=False)
+    # ETAP 65: ukryte przed rodziną; widzi je tylko administrator (np. zdjęcie do sprawdzenia).
+    is_private = models.BooleanField("ukryte przed rodziną", default=False, db_index=True)
     # Obrót zgodnie z ruchem wskazówek zegara (0, 90, 180, 270), ustawiany przez rodzinę w galerii.
     # *_applied: obrót, który worker zapisał już w plikach. Różnicę do tego czasu dokłada przeglądarka (CSS).
     rotation = models.PositiveSmallIntegerField("obrót", default=0)
@@ -333,6 +341,17 @@ class SyncReport(models.Model):
         return not self.error
 
 
+class ActiveCommentManager(models.Manager):
+    """Komentarze bez usuniętych (ETAP 65: usunięty zostaje w bazie, administrator może go przywrócić)."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(deleted_at=None)
+
+
+class AllCommentManager(models.Manager):
+    """Wszystkie komentarze, także usunięte (Panel → Komentarze → Usunięte)."""
+
+
 class Comment(models.Model):
     """Komentarz rodziny pod zdjęciem (wspólny dla awersu i rewersu), podpisany nickiem autora."""
 
@@ -351,14 +370,39 @@ class Comment(models.Model):
     )
     text = models.TextField("treść", max_length=MAX_LENGTH)
     created_at = models.DateTimeField("dodano", default=timezone.now, db_index=True)
+    deleted_at = models.DateTimeField("usunięto", null=True, blank=True, db_index=True)
+    deleted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        verbose_name="usunął(-ęła)",
+    )
+
+    # Pierwszy menedżer jest domyślny, także dla ``photo.comments``: usuniętych nie widać nigdzie.
+    objects = ActiveCommentManager()
+    all_objects = AllCommentManager()
 
     class Meta:
         ordering = ["created_at", "pk"]
+        base_manager_name = "all_objects"
         verbose_name = "komentarz"
         verbose_name_plural = "komentarze"
 
     def __str__(self):
         return f"{self.author or 'konto usunięte'} o {self.photo}: {self.text[:40]}"
+
+    def soft_delete(self, user):
+        """Usuwa komentarz z widoku; zostaje w bazie i administrator może go przywrócić (ETAP 65)."""
+        self.deleted_at = timezone.now()
+        self.deleted_by = user
+        self.save(update_fields=["deleted_at", "deleted_by"])
+
+    def restore(self):
+        self.deleted_at = None
+        self.deleted_by = None
+        self.save(update_fields=["deleted_at", "deleted_by"])
 
     def can_delete(self, user):
         """Własny komentarz usuwa autor, każdy inny administrator."""
@@ -639,3 +683,10 @@ def favorite_ids(user):
     ids = set(Favorite.objects.filter(user=user).values_list("photo_id", flat=True))
     ids.update(UserAlbumPhoto.objects.filter(album__user=user).values_list("photo_id", flat=True))
     return ids
+
+
+def comment_count():
+    """Liczba komentarzy zdjęcia do ``annotate``, bez usuniętych."""
+    from django.db.models import Count, Q
+
+    return Count("comments", filter=Q(comments__deleted_at=None), distinct=True)

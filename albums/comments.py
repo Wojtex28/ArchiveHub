@@ -72,7 +72,10 @@ def photo_comments(request, pk):
 @require_POST
 @login_required
 def comment_delete(request, pk):
-    """Usuwa komentarz: autor swój, administrator każdy. Cudzy wygląda jak nieistniejący (404)."""
+    """Usuwa komentarz: autor swój, administrator każdy. Cudzy wygląda jak nieistniejący (404).
+
+    ETAP 65: komentarz zostaje w bazie; administrator przywraca go w Panel → Komentarze → Usunięte.
+    """
     comment = get_object_or_404(
         Comment.objects.select_related("photo__album", "author"),
         pk=pk,
@@ -82,7 +85,7 @@ def comment_delete(request, pk):
         raise Http404
     photo = comment.photo
     logger.info("%s usunął(-ęła) komentarz %s: %r", request.user, comment.pk, comment.text[:200])
-    comment.delete()
+    comment.soft_delete(request.user)
     if wants_fragment(request):
         return fragment(request, photo)
     return redirect(photo_page_url(photo))

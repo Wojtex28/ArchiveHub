@@ -635,6 +635,12 @@
       else if (event.key === "ArrowRight") follow("[rel=next]");
       else if (event.key === "Escape") follow("[data-close]");
     });
+    // ETAP 65: usunięcie komentarza na stronie zdjęcia też pyta (w galerii pyta sendPanelForm).
+    page.addEventListener("submit", function (event) {
+      if (event.target.hasAttribute("data-comment-delete") && !window.confirm("Na pewno usunąć ten komentarz?")) {
+        event.preventDefault();
+      }
+    });
     var pageStage = page.querySelector("[data-stage]");
     var pageImg = page.querySelector(".viewer__img");
     onSwipe(pageStage, function (step) {
@@ -958,7 +964,7 @@
   function sendPanelForm(event) {
     var form = event.target;
     event.preventDefault();
-    if (form.hasAttribute("data-comment-delete") && !window.confirm("Usunąć ten komentarz?")) return;
+    if (form.hasAttribute("data-comment-delete") && !window.confirm("Na pewno usunąć ten komentarz?")) return;
     var tile = panelTile;
     var submit = form.querySelector("button[type=submit]");
     if (submit) submit.disabled = true;

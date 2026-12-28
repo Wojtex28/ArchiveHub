@@ -18,7 +18,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from .downloads import download_size, safe_name
-from .models import Favorite, Photo, UserAlbum, UserAlbumPhoto, favorite_ids
+from .models import Favorite, Photo, UserAlbum, UserAlbumPhoto, comment_count, favorite_ids
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +66,7 @@ def album_photos(album, user):
         .filter(user_album_entries__album=album, file_missing=False)
         .select_related("album")
         .prefetch_related("people")
-        .annotate(comment_count=Count("comments", distinct=True))
+        .annotate(comment_count=comment_count())
         .order_by("-user_album_entries__added_at", "-pk")
     )
 

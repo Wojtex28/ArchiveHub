@@ -3,6 +3,21 @@
     <p class="photo-panel__title">Osoby, opis i komentarze</p>
     <a class="photo-panel__close" href="{% url 'albums:photo' photo.album_id photo.pk %}" data-comments-close>✕<span class="visually-hidden"> Zamknij panel</span></a>
   </div>
+  {% if user.is_superuser %}
+  <section class="photo-private{% if photo.is_private %} is-on{% endif %}" id="ukrycie" aria-label="Widoczność zdjęcia">
+    <form method="post" action="{% url 'albums:private' photo.pk %}" class="photo-private__form" data-private-form>
+      {% csrf_token %}
+      {% if photo.is_private %}
+      <p class="photo-private__text"><span aria-hidden="true">🔒</span> <strong>Ukryte przed rodziną.</strong> Widzisz je tylko Ty.</p>
+      <input type="hidden" name="ukryte" value="0">
+      <button type="submit" class="photo-private__button">Pokaż rodzinie</button>
+      {% else %}
+      <input type="hidden" name="ukryte" value="1">
+      <button type="submit" class="link-button photo-private__toggle" title="Zdjęcie zniknie z albumu, wyszukiwania i ulubionych u wszystkich poza Tobą"><span aria-hidden="true">🔒</span> Ukryj przed rodziną</button>
+      {% endif %}
+    </form>
+  </section>
+  {% endif %}
   {% include "albums/includes/people.html" %}
   {% include "albums/includes/metadata.html" %}
   {% include "albums/includes/comments.html" %}

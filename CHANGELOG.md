@@ -15,6 +15,17 @@ Wersja jest zapisana w `config/__init__.py`, a każda ma też tag w Git (`v0.13.
 
 ---
 
+## 0.65.0 (2026-12-28) · ETAP 65: zdjęcia ukryte przed rodziną, kosz komentarzy
+
+- Administrator może ukryć zdjęcie przed rodziną: w panelu 💬 przy zdjęciu „🔒 Ukryj przed rodziną”. Ukryte zdjęcie
+  znika u wszystkich innych z albumu, wyszukiwania, ulubionych, Moich albumów, strony osoby, drzewa, pobierania
+  i liczników. Plik i miniatura zwracają 404. Administrator widzi je dalej, z kłódką 🔒 na kafelku i w przeglądarce,
+  i jednym przyciskiem „Pokaż rodzinie” przywraca.
+- Usuwanie komentarza pyta „Na pewno usunąć ten komentarz?”.
+- Usunięty komentarz nie znika z bazy: rodzina go nie widzi, a w Panel → Komentarze → „Usunięte” administrator widzi
+  kto i kiedy go usunął i może go przywrócić. Liczniki 💬 liczą tylko widoczne komentarze.
+- Migracja `albums/0022` tylko dodaje pola (`Photo.is_private`, `Comment.deleted_at`, `Comment.deleted_by`).
+
 ## 0.64.0 (2026-12-02) · ETAP 64: kod rodzinny obok logowania, przeglądanie jako gość
 
 - Strona logowania ma dwie karty obok siebie (na telefonie jedna pod drugą): „Zaloguj się” i „Pierwszy raz tutaj?”

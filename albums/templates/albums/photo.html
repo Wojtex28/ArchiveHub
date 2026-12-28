@@ -7,7 +7,7 @@
   <div class="viewer__bar">
     <a class="viewer__close" href="{% url 'albums:gallery' album.pk %}#zdjecie-{{ photo.pk }}" data-close>✕<span class="visually-hidden"> Wróć do albumu</span></a>
     <span class="viewer__title">{{ album.display_title }}</span>
-    <span class="viewer__count">{{ number }} / {{ total }}{% if reverse %} · rewers{% endif %}</span>
+    <span class="viewer__count">{{ number }} / {{ total }}{% if reverse %} · rewers{% endif %}{% if photo.is_private %} · <span class="viewer__private" title="Ukryte przed rodziną: widzisz je tylko Ty">🔒 ukryte</span>{% endif %}</span>
     <span class="viewer__rotate" data-rotate-url="{% url 'albums:rotate' photo.pk %}" data-side="{% if reverse %}rewers{% else %}awers{% endif %}" data-csrf="{{ csrf_token }}">
       <button type="button" class="viewer__rotate-button" data-direction="lewo" aria-label="Obróć w lewo" title="Obróć w lewo">↺</button>
       <button type="button" class="viewer__rotate-button" data-direction="prawo" aria-label="Obróć w prawo" title="Obróć w prawo">↻</button>
