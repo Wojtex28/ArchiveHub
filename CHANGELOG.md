@@ -25,6 +25,7 @@ Wersja jest zapisana w `config/__init__.py`, a każda ma też tag w Git (`v0.13.
 - Usunięty komentarz nie znika z bazy: rodzina go nie widzi, a w Panel → Komentarze → „Usunięte” administrator widzi
   kto i kiedy go usunął i może go przywrócić. Liczniki 💬 liczą tylko widoczne komentarze.
 - Migracja `albums/0022` tylko dodaje pola (`Photo.is_private`, `Comment.deleted_at`, `Comment.deleted_by`).
+- Django 5.2.18 → 5.2.20 (poprawki bezpieczeństwa).
 
 ## 0.64.0 (2026-12-02) · ETAP 64: kod rodzinny obok logowania, przeglądanie jako gość
 

@@ -1,5 +1,5 @@
 # Zależności produkcyjne. Wersje przypięte; aktualizacja: patrz README.
-Django==5.2.18
+Django==5.2.20
 argon2-cffi==25.1.0
 gunicorn==26.2.0
 pillow==13.0.0
