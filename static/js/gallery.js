@@ -360,7 +360,7 @@
 
   // Obraz obrócony o 90° lub 270° ma zamienione boki: ograniczenia wymiarów też trzeba zamienić.
   // Nowe zdjęcie albo obrót zaczyna bez powiększenia; zmiana rozmiaru okna je zachowuje.
-  // instant: bez animacji obrotu, np. przy otwarciu zdjęcia, które już wcześniej obrócono (0.64.2).
+  // instant: bez animacji obrotu, np. przy otwarciu zdjęcia, które już wcześniej obrócono (0.65.1).
   function fitRotation(img, degrees, keepZoom, instant) {
     var stage = img.parentNode;
     var state = view(img);
@@ -640,6 +640,12 @@
       if (event.key === "ArrowLeft") follow("[rel=prev]");
       else if (event.key === "ArrowRight") follow("[rel=next]");
       else if (event.key === "Escape") follow("[data-close]");
+    });
+    // ETAP 65: usunięcie komentarza na stronie zdjęcia też pyta (w galerii pyta sendPanelForm).
+    page.addEventListener("submit", function (event) {
+      if (event.target.hasAttribute("data-comment-delete") && !window.confirm("Na pewno usunąć ten komentarz?")) {
+        event.preventDefault();
+      }
     });
     var pageStage = page.querySelector("[data-stage]");
     var pageImg = page.querySelector(".viewer__img");
@@ -966,7 +972,7 @@
   function sendPanelForm(event) {
     var form = event.target;
     event.preventDefault();
-    if (form.hasAttribute("data-comment-delete") && !window.confirm("Usunąć ten komentarz?")) return;
+    if (form.hasAttribute("data-comment-delete") && !window.confirm("Na pewno usunąć ten komentarz?")) return;
     var tile = panelTile;
     var submit = form.querySelector("button[type=submit]");
     if (submit) submit.disabled = true;

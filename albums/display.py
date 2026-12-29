@@ -140,6 +140,7 @@ class AlbumCard:
     photos: list
     years: str
     people: int
+    hidden: int = 0  # ETAP 65: zdjęcia ukryte przed tą osobą, nie liczą się do „212 zdjęć”
 
     @property
     def cover(self):
@@ -152,7 +153,7 @@ class AlbumCard:
     @property
     def meta(self):
         """Np. ["212 zdjęć", "1962–1968", "14 osób"]; każda część w całości w jednej linijce."""
-        parts = [photo_count_text(self.album.photo_count)]
+        parts = [photo_count_text(max(0, self.album.photo_count - self.hidden))]
         if self.years:
             parts.append(self.years)
         if self.people:
@@ -195,6 +196,14 @@ def album_cards(albums, user):
         .annotate(n=Count("person_id", distinct=True))
         .values_list("photo__album_id", "n")
     )
+    hidden = {}
+    if not user.is_superuser:
+        hidden = dict(
+            Photo.objects.filter(album_id__in=ids, is_private=True, file_missing=False)
+            .values("album_id")
+            .annotate(n=Count("pk"))
+            .values_list("album_id", "n")
+        )
     cards = []
     for album in albums:
         photos = by_album.get(album.pk, [])
@@ -206,5 +215,9 @@ def album_cards(albums, user):
         if not years and album.pk in dated:
             low, high = dated[album.pk]["low"], dated[album.pk]["high"]
             years = f"{low}–{high}" if high and high != low else str(low)
-        cards.append(AlbumCard(album, label, photos[:PREVIEW_PHOTOS], years, people.get(album.pk, 0)))
+        cards.append(
+            AlbumCard(
+                album, label, photos[:PREVIEW_PHOTOS], years, people.get(album.pk, 0), hidden.get(album.pk, 0)
+            )
+        )
     return cards

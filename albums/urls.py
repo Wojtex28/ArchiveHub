@@ -26,6 +26,7 @@ urlpatterns = [
     path("archiwum/<int:pk>/pobierz/", views.album_download, name="album_download"),
     path("archiwum/<int:pk>/pobierz-caly/", views.album_download_all, name="album_download_all"),
     path("zdjecia/<int:pk>/obroc/", views.photo_rotate, name="rotate"),
+    path("zdjecia/<int:pk>/ukryj/", views.photo_private, name="private"),
     path("zdjecia/<int:pk>/komentarze/", comments.photo_comments, name="comments"),
     path("zdjecia/<int:pk>/opis/", metadata.photo_metadata, name="metadata"),
     path("zdjecia/<int:pk>/punkt/", marks.photo_mark, name="mark"),

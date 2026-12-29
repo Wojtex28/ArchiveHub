@@ -27,6 +27,7 @@ urlpatterns = [
     path("uprawnienia/", views.permissions, name="permissions"),
     path("komentarze/", views.comment_list, name="comment_list"),
     path("komentarze/<int:pk>/usun/", views.comment_delete, name="comment_delete"),
+    path("komentarze/<int:pk>/przywroc/", views.comment_restore, name="comment_restore"),
     path("opisy/", views.descriptions, name="descriptions"),
     path("opisy/<str:kind>/<int:pk>/", views.named_edit, name="named_edit"),
     path("drzewo/", views.tree_history, name="tree_history"),
