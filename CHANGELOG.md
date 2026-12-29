@@ -15,6 +15,10 @@ Wersja jest zapisana w `config/__init__.py`, a każda ma też tag w Git (`v0.13.
 
 ---
 
+## 0.65.1 (2026-12-29) · Poprawka: obrócone zdjęcie nie kręci się przy powrocie
+
+- Po obróceniu zdjęcia, przejściu do innego i powrocie zdjęcie przez chwilę obracało się na oczach (animacja od 0°
+  do zapisanego obrotu). Teraz od razu pokazuje się w zapisanej orientacji. Animacja zostaje tylko przy kliknięciu ↺ ↻.
 ## 0.65.0 (2026-12-28) · ETAP 65: zdjęcia ukryte przed rodziną, kosz komentarzy
 
 - Administrator może ukryć zdjęcie przed rodziną: w panelu 💬 przy zdjęciu „🔒 Ukryj przed rodziną”. Ukryte zdjęcie
