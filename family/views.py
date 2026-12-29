@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from albums.models import Person, Photo
+from albums.models import Person, Photo, comment_count
 from albums.search import refresh_search_text
 from core.middleware import CONTENT_SECURITY_POLICY
 
@@ -119,7 +119,7 @@ def visible_photos(user, person):
         .filter(people=person)
         .select_related("album")
         .prefetch_related("people")
-        .annotate(comment_count=Count("comments"))
+        .annotate(comment_count=comment_count())
         .order_by("album__position", "album__title", "position")
     )
 

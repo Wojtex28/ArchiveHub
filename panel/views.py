@@ -615,12 +615,29 @@ COMMENTS_SHOWN = 200
 @master_required
 @require_safe
 def comment_list(request):
-    """Najnowsze komentarze ze wszystkich albumów, do przeglądania i usuwania."""
-    comments = Comment.objects.select_related("author", "photo__album").order_by("-created_at", "-pk")
+    """Najnowsze komentarze ze wszystkich albumów, do przeglądania i usuwania.
+
+    ETAP 65: ``?usuniete=1`` pokazuje usunięte (przez autorów i przez administratora), z przywracaniem.
+    """
+    deleted = request.GET.get("usuniete") == "1"
+    if deleted:
+        comments = (
+            Comment.all_objects.exclude(deleted_at=None)
+            .select_related("author", "deleted_by", "photo__album")
+            .order_by("-deleted_at", "-pk")
+        )
+    else:
+        comments = Comment.objects.select_related("author", "photo__album").order_by("-created_at", "-pk")
     return render(
         request,
         "panel/comment_list.html",
-        {"comments": comments[:COMMENTS_SHOWN], "total": comments.count(), "shown": COMMENTS_SHOWN},
+        {
+            "comments": comments[:COMMENTS_SHOWN],
+            "total": comments.count(),
+            "shown": COMMENTS_SHOWN,
+            "deleted": deleted,
+            "deleted_count": Comment.all_objects.exclude(deleted_at=None).count(),
+        },
     )
 
 
@@ -629,9 +646,20 @@ def comment_list(request):
 def comment_delete(request, pk):
     comment = get_object_or_404(Comment.objects.select_related("photo__album"), pk=pk)
     logger.info("Administrator %s usunął komentarz %s: %r", request.user, comment.pk, comment.text[:200])
-    comment.delete()
-    messages.success(request, "Usunięto komentarz.")
+    comment.soft_delete(request.user)
+    messages.success(request, "Usunięto komentarz. Możesz go przywrócić w zakładce „Usunięte”.")
     return redirect("panel:comment_list")
+
+
+@master_required
+@require_POST
+def comment_restore(request, pk):
+    """ETAP 65: przywraca usunięty komentarz pod zdjęciem."""
+    comment = get_object_or_404(Comment.all_objects.exclude(deleted_at=None), pk=pk)
+    comment.restore()
+    logger.info("Administrator %s przywrócił komentarz %s", request.user, comment.pk)
+    messages.success(request, "Przywrócono komentarz. Znowu widać go pod zdjęciem.")
+    return redirect(reverse("panel:comment_list") + "?usuniete=1")
 
 
 CHANGES_SHOWN = 100

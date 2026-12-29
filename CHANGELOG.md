@@ -15,6 +15,18 @@ Wersja jest zapisana w `config/__init__.py`, a każda ma też tag w Git (`v0.13.
 
 ---
 
+## 0.65.0 (2026-12-28) · ETAP 65: zdjęcia ukryte przed rodziną, kosz komentarzy
+
+- Administrator może ukryć zdjęcie przed rodziną: w panelu 💬 przy zdjęciu „🔒 Ukryj przed rodziną”. Ukryte zdjęcie
+  znika u wszystkich innych z albumu, wyszukiwania, ulubionych, Moich albumów, strony osoby, drzewa, pobierania
+  i liczników. Plik i miniatura zwracają 404. Administrator widzi je dalej, z kłódką 🔒 na kafelku i w przeglądarce,
+  i jednym przyciskiem „Pokaż rodzinie” przywraca.
+- Usuwanie komentarza pyta „Na pewno usunąć ten komentarz?”.
+- Usunięty komentarz nie znika z bazy: rodzina go nie widzi, a w Panel → Komentarze → „Usunięte” administrator widzi
+  kto i kiedy go usunął i może go przywrócić. Liczniki 💬 liczą tylko widoczne komentarze.
+- Migracja `albums/0022` tylko dodaje pola (`Photo.is_private`, `Comment.deleted_at`, `Comment.deleted_by`).
+- Django 5.2.18 → 5.2.20 (poprawki bezpieczeństwa).
+
 ## 0.64.1 (2026-12-03) · Poprawka: gość obraca zdjęcia, wyraźniejszy przycisk gościa
 
 - Gość może obracać zdjęcia leżące bokiem (↺ ↻), jak osoby z kontem. Reszta zmian dalej tylko z kontem.

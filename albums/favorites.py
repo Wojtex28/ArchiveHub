@@ -3,7 +3,6 @@
 import logging
 
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -12,7 +11,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from .comments import wants_fragment
 from .downloads import download_size, safe_name
-from .models import Favorite, Photo
+from .models import Favorite, Photo, comment_count
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +25,7 @@ def favorite_photos(user):
         .filter(favorites__user=user, file_missing=False)
         .select_related("album")
         .prefetch_related("people")
-        .annotate(comment_count=Count("comments", distinct=True))
+        .annotate(comment_count=comment_count())
         .order_by("-favorites__created_at", "-pk")
     )
 
