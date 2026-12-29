@@ -360,7 +360,8 @@
 
   // Obraz obrócony o 90° lub 270° ma zamienione boki: ograniczenia wymiarów też trzeba zamienić.
   // Nowe zdjęcie albo obrót zaczyna bez powiększenia; zmiana rozmiaru okna je zachowuje.
-  function fitRotation(img, degrees, keepZoom) {
+  // instant: bez animacji obrotu, np. przy otwarciu zdjęcia, które już wcześniej obrócono (0.64.2).
+  function fitRotation(img, degrees, keepZoom, instant) {
     var stage = img.parentNode;
     var state = view(img);
     state.turn = degrees;
@@ -383,7 +384,12 @@
       img.style.maxHeight = "";
     }
     clampPan(img);
+    if (instant) img.style.transition = "none";
     applyView(img);
+    if (instant) {
+      void img.offsetWidth;
+      img.style.transition = "";
+    }
   }
 
   // Obrót zapisuje się od razu. Kilka szybkich kliknięć to kilka zapisów; serwer je sumuje.
@@ -655,9 +661,11 @@
       });
     }
     rotateBox.parentNode.insertBefore(zoomButtons(function () { return pageImg; }), rotateBox);
-    var refit = function (keepZoom) { fitRotation(pageImg, Number(pageImg.getAttribute("data-rotation")), keepZoom); };
-    refit();
-    window.addEventListener("resize", function () { refit(true); });
+    var refit = function (keepZoom, instant) {
+      fitRotation(pageImg, Number(pageImg.getAttribute("data-rotation")), keepZoom, instant);
+    };
+    refit(false, true);
+    window.addEventListener("resize", function () { refit(true, true); });
     var pagePanel = page.querySelector(".viewer__panel");
     var pageMarks = null;
     if (pagePanel && rotateBox.getAttribute("data-side") === "awers") {
@@ -789,7 +797,7 @@
         event.target.form.requestSubmit();
       }
     });
-    window.addEventListener("resize", function () { if (!viewer.hidden) fitRotation(img, rotationOf(tiles[current], reverse), true); });
+    window.addEventListener("resize", function () { if (!viewer.hidden) fitRotation(img, rotationOf(tiles[current], reverse), true, true); });
     onSwipe(stage, step, function () { return stage.gesture || view(img).scale > 1; });
     enableZoom(stage, img);
     marks = createMarks(stage, img, {
@@ -1016,7 +1024,7 @@
     title.textContent = album;
     img.alt = (onReverse ? "Rewers zdjęcia " : "Zdjęcie ") + (index + 1) + " z albumu " + album;
     img.classList.add("is-loading");
-    fitRotation(img, rotationOf(tile, onReverse));
+    fitRotation(img, rotationOf(tile, onReverse), false, true);
     var loader = new Image();
     loader.onload = function () {
       if (current === index && reverse === onReverse) {

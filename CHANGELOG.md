@@ -15,6 +15,11 @@ Wersja jest zapisana w `config/__init__.py`, a każda ma też tag w Git (`v0.13.
 
 ---
 
+## 0.64.2 (2026-12-29) · Poprawka: obrócone zdjęcie nie kręci się przy powrocie
+
+- Po obróceniu zdjęcia, przejściu do innego i powrocie zdjęcie przez chwilę obracało się na oczach (animacja od 0°
+  do zapisanego obrotu). Teraz od razu pokazuje się w zapisanej orientacji. Animacja zostaje tylko przy kliknięciu ↺ ↻.
+
 ## 0.64.0 (2026-12-02) · ETAP 64: kod rodzinny obok logowania, przeglądanie jako gość
 
 - Strona logowania ma dwie karty obok siebie (na telefonie jedna pod drugą): „Zaloguj się” i „Pierwszy raz tutaj?”
