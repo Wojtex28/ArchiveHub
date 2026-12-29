@@ -15,6 +15,11 @@ Wersja jest zapisana w `config/__init__.py`, a każda ma też tag w Git (`v0.13.
 
 ---
 
+## 0.64.1 (2026-12-03) · Poprawka: gość obraca zdjęcia, wyraźniejszy przycisk gościa
+
+- Gość może obracać zdjęcia leżące bokiem (↺ ↻), jak osoby z kontem. Reszta zmian dalej tylko z kontem.
+- Na ekranie zakładania konta „Przeglądaj jako gość” to teraz wyróżniona, duża karta z ikoną zamiast zwykłego przycisku.
+
 ## 0.64.0 (2026-12-02) · ETAP 64: kod rodzinny obok logowania, przeglądanie jako gość
 
 - Strona logowania ma dwie karty obok siebie (na telefonie jedna pod drugą): „Zaloguj się” i „Pierwszy raz tutaj?”

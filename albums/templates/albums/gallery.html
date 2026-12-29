@@ -8,7 +8,7 @@
   {% if user.is_superuser %}<a class="button button--quiet" href="{% url 'panel:album_edit' album.pk %}">✎ Edytuj album</a>{% endif %}
 </div>
 {% if album.description %}<p class="lead album-description">{{ album.description|linebreaksbr }}</p>{% endif %}
-{% if user.is_guest %}<p class="hint">{{ photos|length }} zdj. Kliknij zdjęcie, żeby obejrzeć je na całym ekranie. Powiększysz je dwuklikiem, kółkiem myszy albo dwoma palcami, a pod 💬 zobaczysz, kto jest na zdjęciu.</p>
+{% if user.is_guest %}<p class="hint">{{ photos|length }} zdj. Kliknij zdjęcie, żeby obejrzeć je na całym ekranie. Zdjęcie leżące bokiem obrócisz przyciskami ↺ ↻, a powiększysz dwuklikiem, kółkiem myszy albo dwoma palcami, a pod 💬 zobaczysz, kto jest na zdjęciu.</p>
 {% else %}<p class="hint">{{ photos|length }} zdj. Kliknij zdjęcie, żeby obejrzeć je na całym ekranie. Zdjęcie leżące bokiem obrócisz przyciskami ↺ ↻, a powiększysz dwuklikiem, kółkiem myszy albo dwoma palcami. Pod 💬 dopiszesz, kiedy i gdzie zrobiono zdjęcie i kto na nim jest.</p>{% endif %}
 {% if photos %}
 {% if not user.is_guest %}<div class="gallery-actions" data-gallery-actions>
